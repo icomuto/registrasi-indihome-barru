@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>IndiHome Registration Portal</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Babel Standalone untuk menjalankan React/JSX langsung di browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              sans: ['Inter', 'sans-serif'],
+            },
+            colors: {
+              brand: {
+                red: '#E31E2D',
+                darkRed: '#B91321',
+                grey: '#F3F4F6',
+                dark: '#1F2937'
+              }
+            }
+          }
+        }
+      }
+    </script>
+  <script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@18.2.0",
+    "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+    "lucide-react": "https://esm.sh/lucide-react@0.263.1",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.30.0",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body class="bg-gray-50 text-gray-900">
+    <div id="root"></div>
+
+    <!-- APLIKASI UTAMA (PURE JAVASCRIPT) -->
+    <script type="text/babel" data-presets="react" data-type="module">
+      import React, { useState, useRef, useEffect } from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { Wifi, Zap, CheckCircle, ArrowLeft, Check, ShieldCheck, MapPin, ExternalLink, Loader2, Star, Phone, MessageCircle } from 'lucide-react';
+
+      // --- CONSTANTS & DATA ---
+      
+      // Gunakan Object biasa pengganti Enum
+      const AppView = {
+        LANDING: 'LANDING',
+        FORM: 'FORM',
+        SUCCESS: 'SUCCESS'
+      };
+
+      const AVAILABLE_PLANS = [
+        {
+          id: 'jitu-20',
+          name: 'Paket Jitu 1P',
+          speed: '20 Mbps',
+          price: 180000,
+          description: 'Paket hemat untuk aktivitas ringan.',
+          features: [
+            'Unlimited Internet', 
+            'Termasuk IndiHome TV App', 
+            'Ideal untuk 1-3 Perangkat',
+            'Biaya Pasang Rp 166.500'
+          ],
+          bestFor: 'Penggunaan Dasar'
+        },
+        {
+          id: 'jitu-50',
+          name: 'Paket Streaming 1P',
+          speed: '50 Mbps',
+          price: 240000,
+          description: 'Kecepatan stabil dengan bonus streaming.',
+          features: [
+            'Unlimited Internet', 
+            'Termasuk: Catchplay+, IndiHome TV, Prime Video', 
+            'Ideal untuk 3-5 Perangkat',
+            'Biaya Pasang Rp 166.500'
+          ],
+          bestFor: 'Keluarga Kecil'
+        },
+        {
+          id: 'jitu-75',
+          name: 'Paket High Speed 1P',
+          speed: '75 Mbps',
+          price: 270000,
+          description: 'Lebih ngebut untuk banyak perangkat.',
+          features: [
+            'Unlimited Internet', 
+            'Termasuk: Catchplay+, IndiHome TV, Prime Video', 
+            'Ideal untuk 5-7 Perangkat',
+            'Biaya Pasang Rp 166.500'
+          ],
+          bestFor: 'Streaming 4K & Gaming'
+        },
+        {
+          id: 'jitu-150',
+          name: 'Paket Ultra 1P',
+          speed: '150 Mbps',
+          price: 375000,
+          description: 'Performa tinggi untuk heavy user.',
+          features: [
+            'Unlimited Internet', 
+            'Termasuk: Catchplay+, IndiHome TV, Prime Video', 
+            'Ideal untuk 7-10 Perangkat',
+            'Biaya Pasang Rp 166.500'
+          ],
+          bestFor: 'Smart Home & WFH'
+        },
+        {
+          id: 'jitu-200',
+          name: 'Paket Ultimate 1P',
+          speed: '200 Mbps',
+          price: 515000,
+          description: 'Kecepatan maksimal dengan hiburan lengkap.',
+          features: [
+            'Unlimited Internet', 
+            'Termasuk: Netflix, Catchplay+, IndiHome TV, Prime Video', 
+            'Prioritas Layanan',
+            'Biaya Pasang Rp 166.500'
+          ],
+          bestFor: 'Power User & Content Creator'
+        }
+      ];
+
+      const formatRupiah = (amount) => {
+        return new Intl.NumberFormat('id-ID', {
+          style: 'currency',
+          currency: 'IDR',
+          minimumFractionDigits: 0
+        }).format(amount);
+      };
+
+      // --- COMPONENTS ---
+
+      // 1. HERO COMPONENT
+      const Hero = ({ onScrollToPlans }) => {
+        return (
+          <div className="relative bg-white overflow-hidden">
+            <div className="max-w-7xl mx-auto">
+              <div className="relative z-10 pb-8 bg-white sm:pb-16 md:pb-20 lg:max-w-2xl lg:w-full lg:pb-28 xl:pb-32">
+                <main className="mt-10 mx-auto max-w-7xl px-4 sm:mt-12 sm:px-6 md:mt-16 lg:mt-20 lg:px-8 xl:mt-28">
+                  <div className="sm:text-center lg:text-left">
+                    <h1 className="text-4xl tracking-tight font-extrabold text-gray-900 sm:text-5xl md:text-6xl">
+                      <span className="block xl:inline">Internet Cepat untuk</span>{' '}
+                      <span className="block text-brand-red">Aktivitas Tanpa Batas</span>
+                    </h1>
+                    <p className="mt-3 text-base text-gray-500 sm:mt-5 sm:text-lg sm:max-w-xl sm:mx-auto md:mt-5 md:text-xl lg:mx-0">
+                      Bergabunglah dengan jutaan pelanggan IndiHome. Nikmati koneksi stabil, hiburan terlengkap, dan dukungan layanan 24/7 untuk rumah Anda.
+                    </p>
+                    <div className="mt-5 sm:mt-8 sm:flex sm:justify-center lg:justify-start">
+                      <div className="rounded-md shadow">
+                        <button
+                          onClick={onScrollToPlans}
+                          className="w-full flex items-center justify-center px-8 py-3 border border-transparent text-base font-medium rounded-md text-white bg-brand-red hover:bg-brand-darkRed md:py-4 md:text-lg transition-colors"
+                        >
+                          Pilih Paket
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </main>
+              </div>
+            </div>
+            <div className="lg:absolute lg:inset-y-0 lg:right-0 lg:w-1/2 bg-gray-100 flex items-center justify-center">
+              <div className="grid grid-cols-2 gap-4 p-8 opacity-80">
+                  <div className="bg-white p-6 rounded-xl shadow-lg transform translate-y-4">
+                      <Wifi className="w-10 h-10 text-brand-red mb-2" />
+                      <div className="font-bold text-gray-800">Fiber Optic</div>
+                      <div className="text-sm text-gray-500">100% Fiber connection</div>
+                  </div>
+                  <div className="bg-white p-6 rounded-xl shadow-lg">
+                      <Zap className="w-10 h-10 text-yellow-500 mb-2" />
+                      <div className="font-bold text-gray-800">High Speed</div>
+                      <div className="text-sm text-gray-500">Up to 300 Mbps</div>
+                  </div>
+                  <div className="bg-white p-6 rounded-xl shadow-lg transform translate-y-4">
+                      <CheckCircle className="w-10 h-10 text-green-500 mb-2" />
+                      <div className="font-bold text-gray-800">Stabil</div>
+                      <div className="text-sm text-gray-500">Anti lag gaming</div>
+                  </div>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // 2. REGISTRATION FORM COMPONENT
+      const RegistrationForm = ({ selectedPlanId, onBack, onSubmit }) => {
+        // Menggunakan useState tanpa generic type <Type> untuk JS
+        const [formData, setFormData] = useState({
+          fullName: '',
+          nik: '',
+          email: '',
+          phone: '',
+          address: '',
+          city: '',
+          planId: selectedPlanId || AVAILABLE_PLANS[0].id,
+          latitude: undefined,
+          longitude: undefined
+        });
+
+        const [isSubmitting, setIsSubmitting] = useState(false);
+        const [isLocating, setIsLocating] = useState(false);
+        const [locationError, setLocationError] = useState(null);
+
+        const selectedPlan = AVAILABLE_PLANS.find(p => p.id === formData.planId);
+
+        const handleChange = (e) => {
+          const { name, value } = e.target;
+          setFormData(prev => ({ ...prev, [name]: value }));
+        };
+
+        const handleGetLocation = () => {
+          setIsLocating(true);
+          setLocationError(null);
+
+          if (!navigator.geolocation) {
+              setLocationError("Browser anda tidak mendukung Geolocation.");
+              setIsLocating(false);
+              return;
+          }
+
+          navigator.geolocation.getCurrentPosition(
+              (position) => {
+                  setFormData(prev => ({
+                      ...prev,
+                      latitude: position.coords.latitude,
+                      longitude: position.coords.longitude
+                  }));
+                  setIsLocating(false);
+              },
+              (error) => {
+                  console.error("Error getting location:", error);
+                  let errorMessage = "Gagal mengambil lokasi.";
+                  if (error.code === error.PERMISSION_DENIED) {
+                      errorMessage = "Izin lokasi ditolak. Mohon aktifkan GPS/Izin Lokasi.";
+                  } else if (error.code === error.POSITION_UNAVAILABLE) {
+                      errorMessage = "Informasi lokasi tidak tersedia.";
+                  } else if (error.code === error.TIMEOUT) {
+                      errorMessage = "Waktu permintaan lokasi habis.";
+                  }
+                  setLocationError(errorMessage);
+                  setIsLocating(false);
+              },
+              { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+          );
+        };
+
+        const generateAndDownloadTxt = (data) => {
+          const plan = AVAILABLE_PLANS.find(p => p.id === data.planId);
+          
+          let priceDetails = '';
+          if (plan) {
+              const basePrice = plan.price;
+              const ppn = basePrice * 0.11;
+              const total = basePrice + ppn;
+              
+              priceDetails = `
+Harga Paket     : ${formatRupiah(basePrice)}
+PPN (11%)       : ${formatRupiah(ppn)}
+Total Pembayaran: ${formatRupiah(total)}/bulan`;
+          } else {
+              priceDetails = 'Harga tidak ditemukan';
+          }
+
+          const planName = plan ? `${plan.name} (${plan.speed})` : data.planId;
+          const mapsLink = data.latitude && data.longitude 
+              ? `https://www.google.com/maps?q=${data.latitude},${data.longitude}` 
+              : 'Tidak dilampirkan';
+
+          const content = `
+=========================================
+   FORMULIR PENDAFTARAN INDIHOME
+=========================================
+Tanggal Request : ${new Date().toLocaleString('id-ID')}
+
+--- DATA DIRI PELANGGAN ---
+Nama Lengkap    : ${data.fullName}
+NIK             : ${data.nik}
+Email           : ${data.email}
+No. WhatsApp    : ${data.phone}
+
+--- LOKASI PEMASANGAN ---
+Alamat          : ${data.address}
+Kota/Kabupaten  : ${data.city}
+Koordinat       : ${data.latitude || '-'}, ${data.longitude || '-'}
+Link Google Maps: ${mapsLink}
+
+--- PAKET YANG DIPILIH ---
+Nama Paket      : ${planName}
+ID Paket        : ${data.planId}
+${priceDetails}
+
+=========================================
+Catatan: 
+Data ini digenerate otomatis oleh sistem.
+Silakan kirim file ini ke sales support.
+=========================================
+`;
+
+          const blob = new Blob([content], { type: 'text/plain' });
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `FORM_INDIHOME_${data.fullName.replace(/\s+/g, '_').toUpperCase()}.txt`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+        };
+
+        const handleSubmit = (e) => {
+          e.preventDefault();
+          setIsSubmitting(true);
+          
+          // Generate TXT file immediately
+          generateAndDownloadTxt(formData);
+
+          // Simulate API call
+          setTimeout(() => {
+            onSubmit(formData);
+            setIsSubmitting(false);
+          }, 1500);
+        };
+
+        const ppn = selectedPlan ? selectedPlan.price * 0.11 : 0;
+        const totalPrice = selectedPlan ? selectedPlan.price + ppn : 0;
+
+        return (
+          <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <button onClick={onBack} className="flex items-center text-gray-600 hover:text-brand-red mb-8 transition-colors">
+              <ArrowLeft className="w-5 h-5 mr-2" />
+              Kembali ke Pilihan Paket
+            </button>
+
+            <div className="lg:grid lg:grid-cols-12 lg:gap-x-12 lg:gap-y-8">
+              {/* Form Section */}
+              <div className="lg:col-span-7">
+                  <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                      <div className="px-6 py-4 border-b border-gray-100 bg-gray-50">
+                          <h2 className="text-lg font-bold text-gray-900">Data Diri Pendaftar</h2>
+                          <p className="text-sm text-gray-500">Isi data sesuai KTP untuk validasi pemasangan.</p>
+                      </div>
+                      <form onSubmit={handleSubmit} className="p-6 space-y-6">
+                          <div className="grid grid-cols-1 gap-y-6 gap-x-4 sm:grid-cols-6">
+                              <div className="sm:col-span-6">
+                                  <label htmlFor="fullName" className="block text-sm font-medium text-gray-700">Nama Lengkap</label>
+                                  <input
+                                      type="text"
+                                      name="fullName"
+                                      id="fullName"
+                                      required
+                                      className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-3 px-4 focus:ring-brand-red focus:border-brand-red sm:text-sm"
+                                      placeholder="Sesuai KTP"
+                                      value={formData.fullName}
+                                      onChange={handleChange}
+                                  />
+                              </div>
+
+                              <div className="sm:col-span-6">
+                                  <label htmlFor="nik" className="block text-sm font-medium text-gray-700">Nomor Induk Kependudukan (NIK)</label>
+                                  <input
+                                      type="text"
+                                      name="nik"
+                                      id="nik"
+                                      required
+                                      maxLength={16}
+                                      className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-3 px-4 focus:ring-brand-red focus:border-brand-red sm:text-sm"
+                                      placeholder="16 Digit NIK"
+                                      value={formData.nik}
+                                      onChange={handleChange}
+                                  />
+                              </div>
+
+                              <div className="sm:col-span-3">
+                                  <label htmlFor="email" className="block text-sm font-medium text-gray-700">Email</label>
+                                  <input
+                                      type="email"
+                                      name="email"
+                                      id="email"
+                                      required
+                                      className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-3 px-4 focus:ring-brand-red focus:border-brand-red sm:text-sm"
+                                      value={formData.email}
+                                      onChange={handleChange}
+                                  />
+                              </div>
+
+                              <div className="sm:col-span-3">
+                                  <label htmlFor="phone" className="block text-sm font-medium text-gray-700">Nomor WhatsApp</label>
+                                  <input
+                                      type="tel"
+                                      name="phone"
+                                      id="phone"
+                                      required
+                                      className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-3 px-4 focus:ring-brand-red focus:border-brand-red sm:text-sm"
+                                      value={formData.phone}
+                                      onChange={handleChange}
+                                  />
+                              </div>
+
+                              <div className="sm:col-span-6">
+                                  <label htmlFor="address" className="block text-sm font-medium text-gray-700">Alamat Pemasangan</label>
+                                  <textarea
+                                      name="address"
+                                      id="address"
+                                      rows={3}
+                                      required
+                                      className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-3 px-4 focus:ring-brand-red focus:border-brand-red sm:text-sm"
+                                      placeholder="Nama Jalan, Nomor Rumah, RT/RW"
+                                      value={formData.address}
+                                      onChange={handleChange}
+                                  />
+                              </div>
+
+                              <div className="sm:col-span-6">
+                                  <label htmlFor="city" className="block text-sm font-medium text-gray-700">Kota / Kabupaten</label>
+                                  <input
+                                      type="text"
+                                      name="city"
+                                      id="city"
+                                      required
+                                      className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-3 px-4 focus:ring-brand-red focus:border-brand-red sm:text-sm"
+                                      value={formData.city}
+                                      onChange={handleChange}
+                                  />
+                              </div>
+                              
+                              <div className="sm:col-span-6 bg-blue-50 p-4 rounded-md border border-blue-100">
+                                  <label className="block text-sm font-medium text-gray-700 mb-2">Titik Lokasi Pemasangan (Google Maps)</label>
+                                  
+                                  <div className="grid grid-cols-2 gap-4 mb-3">
+                                      <div>
+                                          <label className="text-xs text-gray-500">Latitude</label>
+                                          <input 
+                                              type="text" 
+                                              readOnly 
+                                              value={formData.latitude || ''} 
+                                              className="block w-full bg-gray-100 border-gray-300 rounded-md text-xs py-2 px-3 text-gray-500"
+                                              placeholder="Lat"
+                                          />
+                                      </div>
+                                      <div>
+                                          <label className="text-xs text-gray-500">Longitude</label>
+                                          <input 
+                                              type="text" 
+                                              readOnly 
+                                              value={formData.longitude || ''} 
+                                              className="block w-full bg-gray-100 border-gray-300 rounded-md text-xs py-2 px-3 text-gray-500"
+                                              placeholder="Long"
+                                          />
+                                      </div>
+                                  </div>
+
+                                  <div className="flex items-center justify-between">
+                                      <button
+                                          type="button"
+                                          onClick={handleGetLocation}
+                                          disabled={isLocating}
+                                          className="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-blue-700 bg-blue-100 hover:bg-blue-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                                      >
+                                          {isLocating ? (
+                                              <><Loader2 className="w-4 h-4 mr-2 animate-spin"/> Mengambil...</>
+                                          ) : (
+                                              <><MapPin className="w-4 h-4 mr-2"/> Ambil Lokasi Saya</>
+                                          )}
+                                      </button>
+
+                                      {formData.latitude && formData.longitude && (
+                                          <a 
+                                              href={`https://www.google.com/maps?q=${formData.latitude},${formData.longitude}`}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="inline-flex items-center text-sm text-blue-600 hover:underline"
+                                          >
+                                              Lihat di Maps <ExternalLink className="w-3 h-3 ml-1"/>
+                                          </a>
+                                      )}
+                                  </div>
+                                  {locationError && (
+                                      <p className="mt-2 text-xs text-red-600">{locationError}</p>
+                                  )}
+                                  <p className="mt-2 text-xs text-gray-500">Pastikan anda berada di lokasi pemasangan saat menekan tombol.</p>
+                              </div>
+
+                              <div className="sm:col-span-6">
+                                  <label htmlFor="planId" className="block text-sm font-medium text-gray-700">Paket Pilihan</label>
+                                  <select
+                                      id="planId"
+                                      name="planId"
+                                      className="mt-1 block w-full bg-white border border-gray-300 rounded-md shadow-sm py-3 px-4 focus:ring-brand-red focus:border-brand-red sm:text-sm"
+                                      value={formData.planId}
+                                      onChange={handleChange}
+                                  >
+                                      {AVAILABLE_PLANS.map(plan => (
+                                          <option key={plan.id} value={plan.id}>
+                                              {plan.name} - {plan.speed}
+                                          </option>
+                                      ))}
+                                  </select>
+                              </div>
+                          </div>
+
+                          <div className="pt-6">
+                              <button
+                                  type="submit"
+                                  disabled={isSubmitting}
+                                  className="w-full flex justify-center py-4 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-brand-red hover:bg-brand-darkRed focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-red disabled:opacity-70 disabled:cursor-not-allowed"
+                              >
+                                  {isSubmitting ? 'Sedang Memproses...' : 'Daftar & Unduh Formulir'}
+                              </button>
+                              <p className="mt-2 text-xs text-center text-gray-500">
+                                  Menekan tombol akan mengunduh data pendaftaran anda dalam format .txt
+                              </p>
+                          </div>
+                      </form>
+                  </div>
+              </div>
+
+              {/* Summary Section */}
+              <div className="lg:col-span-5 mt-8 lg:mt-0">
+                  <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 sticky top-8">
+                      <h3 className="text-lg font-bold text-gray-900 mb-4">Ringkasan Pesanan</h3>
+                      {selectedPlan && (
+                          <>
+                              <div className="flex justify-between items-start pb-4 border-b border-gray-100">
+                                  <div>
+                                      <p className="font-bold text-gray-900">{selectedPlan.name}</p>
+                                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-brand-red">
+                                          {selectedPlan.speed}
+                                      </span>
+                                  </div>
+                                  <p className="font-bold text-gray-900">{formatRupiah(selectedPlan.price)}<span className="text-xs font-normal text-gray-500">/bln</span></p>
+                              </div>
+                              <div className="py-4 space-y-3">
+                                  <h4 className="text-sm font-medium text-gray-500">Benefit Termasuk:</h4>
+                                  <ul className="space-y-2">
+                                      {selectedPlan.features.map((feature, idx) => (
+                                          <li key={idx} className="flex items-start text-sm text-gray-600">
+                                              <Check className="w-4 h-4 text-green-500 mr-2 mt-0.5" />
+                                              {feature}
+                                          </li>
+                                      ))}
+                                  </ul>
+                              </div>
+                              <div className="pt-4 mt-4 border-t border-gray-100 bg-gray-50 -mx-6 -mb-6 p-6">
+                                  <div className="flex items-center mb-4">
+                                      <ShieldCheck className="w-5 h-5 text-gray-400 mr-2" />
+                                      <p className="text-xs text-gray-500">Data anda dienkripsi dan aman.</p>
+                                  </div>
+                                  
+                                  <div className="space-y-2 mb-4 border-b border-gray-200 pb-4">
+                                      <div className="flex justify-between items-center">
+                                          <p className="text-sm text-gray-600">Harga Paket</p>
+                                          <p className="text-sm font-medium text-gray-900">{formatRupiah(selectedPlan.price)}</p>
+                                      </div>
+                                      <div className="flex justify-between items-center">
+                                          <p className="text-sm text-gray-600">PPN (11%)</p>
+                                          <p className="text-sm font-medium text-gray-900">{formatRupiah(ppn)}</p>
+                                      </div>
+                                  </div>
+
+                                  <div className="flex justify-between items-center">
+                                      <div>
+                                          <p className="text-base font-bold text-gray-900">Total Pembayaran</p>
+                                          <p className="text-xs text-gray-500">per bulan</p>
+                                      </div>
+                                      <p className="text-2xl font-bold text-brand-red">{formatRupiah(totalPrice)}</p>
+                                  </div>
+                                  <p className="text-xs text-gray-400 mt-2 italic">Biaya pasang dibayarkan di bulan pertama.</p>
+                              </div>
+                          </>
+                      )}
+                  </div>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      // 3. MAIN APP COMPONENT
+      const App = () => {
+        const [view, setView] = useState(AppView.LANDING);
+        const [selectedPlanId, setSelectedPlanId] = useState(null);
+        const plansRef = useRef(null);
+
+        const scrollToPlans = () => {
+          plansRef.current?.scrollIntoView({ behavior: 'smooth' });
+        };
+
+        const handleSelectPlan = (planId) => {
+          setSelectedPlanId(planId);
+          setView(AppView.FORM);
+          window.scrollTo(0, 0);
+        };
+
+        const handleFormSubmit = (data) => {
+          console.log('Form Submitted:', data);
+          setView(AppView.SUCCESS);
+          window.scrollTo(0, 0);
+        };
+
+        const handleBack = () => {
+          setView(AppView.LANDING);
+        };
+
+        const renderHeader = () => (
+          <header className="bg-white shadow-sm sticky top-0 z-50">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+              <div className="relative flex h-16 items-center justify-center">
+                <div className="flex items-center cursor-pointer" onClick={() => setView(AppView.LANDING)}>
+                  <div className="bg-brand-red p-1.5 rounded mr-2">
+                      <Wifi className="h-6 w-6 text-white" />
+                  </div>
+                  <span className="text-2xl font-bold text-gray-900">IndiHome<span className="text-brand-red">Register</span></span>
+                </div>
+                <nav className="hidden md:flex space-x-8 absolute right-0">
+                  <a href="#" className="text-gray-500 hover:text-brand-red px-3 py-2 text-sm font-medium">Paket Internet</a>
+                  <a href="#" className="text-gray-500 hover:text-brand-red px-3 py-2 text-sm font-medium">Bantuan</a>
+                </nav>
+              </div>
+            </div>
+          </header>
+        );
+
+        if (view === AppView.SUCCESS) {
+          return (
+            <div className="min-h-screen bg-gray-50 flex flex-col">
+              {renderHeader()}
+              <div className="flex-1 flex flex-col items-center justify-center p-4">
+                <div className="bg-white p-8 rounded-2xl shadow-xl max-w-md text-center">
+                  <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <Check className="w-10 h-10 text-green-600" />
+                  </div>
+                  <h2 className="text-3xl font-bold text-gray-900 mb-2">Registrasi Berhasil!</h2>
+                  <p className="text-gray-600 mb-6">
+                    Terima kasih telah mendaftar. Tim teknisi kami akan menghubungi Anda melalui WhatsApp dalam waktu 1x24 jam untuk konfirmasi jadwal pemasangan.
+                  </p>
+                  <button 
+                    onClick={() => setView(AppView.LANDING)}
+                    className="w-full py-3 bg-brand-red text-white rounded-lg font-medium hover:bg-brand-darkRed transition-colors"
+                  >
+                    Kembali ke Beranda
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        }
+
+        if (view === AppView.FORM) {
+          return (
+            <div className="min-h-screen bg-gray-50">
+              {renderHeader()}
+              <RegistrationForm 
+                selectedPlanId={selectedPlanId} 
+                onBack={handleBack} 
+                onSubmit={handleFormSubmit} 
+              />
+            </div>
+          );
+        }
+
+        return (
+          <div className="min-h-screen bg-gray-50 font-sans relative">
+            {renderHeader()}
+            
+            <Hero onScrollToPlans={scrollToPlans} />
+
+            <div ref={plansRef} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+              
+              <div className="text-center mb-8">
+                <h2 className="text-3xl font-extrabold text-gray-900">Promo IndiHome Unlimited</h2>
+                <p className="mt-2 text-lg text-gray-500">Internet Only + Langganan Aplikasi</p>
+                <div className="mt-4 inline-block bg-yellow-50 border border-yellow-200 rounded-lg px-4 py-2 text-sm text-yellow-800">
+                  <span className="font-bold">Info Penting:</span> Harga belum termasuk PPN 11%. Biaya pemasangan Rp 166.500 dibayarkan pada tagihan bulan pertama.
+                </div>
+              </div>
+
+              <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">
+                {AVAILABLE_PLANS.map((plan) => (
+                  <div key={plan.id} className="relative bg-white flex flex-col rounded-2xl shadow-lg border border-gray-100 hover:shadow-xl transition-shadow duration-300 overflow-hidden">
+                    {plan.id === 'jitu-50' && (
+                      <div className="absolute top-0 right-0 bg-brand-red text-white text-xs font-bold px-3 py-1 rounded-bl-lg">
+                          BEST SELLER
+                      </div>
+                    )}
+                    {plan.id === 'jitu-200' && (
+                      <div className="absolute top-0 right-0 bg-purple-600 text-white text-xs font-bold px-3 py-1 rounded-bl-lg">
+                          NETFLIX
+                      </div>
+                    )}
+                    <div className="p-6 flex-1">
+                      <h3 className="text-xl font-semibold text-gray-900">{plan.name}</h3>
+                      <div className="mt-4 flex items-baseline text-gray-900">
+                        <span className="text-4xl font-extrabold tracking-tight">{formatRupiah(plan.price)}</span>
+                        <span className="ml-1 text-xl font-semibold text-gray-500">/bln</span>
+                      </div>
+                      <div className="mt-2 bg-red-50 inline-flex items-center px-3 py-1 rounded-full">
+                          <p className="text-brand-red font-bold text-xl flex items-center gap-1">
+                              <Star className="w-5 h-5 fill-current" />
+                              {plan.speed}
+                          </p>
+                      </div>
+                      <p className="mt-4 text-gray-500 text-sm">{plan.description}</p>
+
+                      <ul role="list" className="mt-6 space-y-4">
+                        {plan.features.map((feature, index) => (
+                          <li key={index} className="flex">
+                            <Check className="flex-shrink-0 w-5 h-5 text-green-500" aria-hidden="true" />
+                            <span className="ml-3 text-sm text-gray-500">{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <div className="p-6 bg-gray-50">
+                      <button
+                        onClick={() => handleSelectPlan(plan.id)}
+                        className="w-full block bg-brand-red border border-transparent rounded-md py-3 text-sm font-bold text-white text-center hover:bg-brand-darkRed transition-colors"
+                      >
+                        Pilih Paket Ini
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* WA Contact Section */}
+              <div className="mt-16 bg-green-50 rounded-2xl p-8 text-center border border-green-100">
+                  <h3 className="text-xl font-bold text-gray-800 mb-2">Butuh Bantuan atau Info Lebih Lanjut?</h3>
+                  <p className="text-gray-600 mb-6">Hubungi layanan pelanggan resmi kami untuk pertanyaan seputar pemasangan.</p>
+                  <a 
+                      href="https://wa.me/6282271337272" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center px-8 py-4 text-lg font-bold rounded-full text-white bg-green-500 hover:bg-green-600 transition-colors shadow-lg hover:shadow-green-500/30"
+                  >
+                      <MessageCircle className="w-6 h-6 mr-2" />
+                      WhatsApp: 0822 7133 7272
+                  </a>
+              </div>
+            </div>
+
+            <footer className="bg-gray-900 text-white py-12">
+                <div className="max-w-7xl mx-auto px-4 text-center">
+                    <p className="text-gray-400">&copy; 2024 IndiHome Registration Partner. All rights reserved.</p>
+                </div>
+            </footer>
+            
+            {/* Floating WhatsApp Button */}
+            <a 
+              href="https://wa.me/6282271337272" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="fixed bottom-6 right-6 bg-green-500 text-white p-4 rounded-full shadow-2xl hover:bg-green-600 transition-all z-50 hover:scale-110"
+              aria-label="Chat WhatsApp"
+            >
+              <MessageCircle className="w-8 h-8" />
+            </a>
+          </div>
+        );
+      };
+
+      // MOUNT APP
+      const rootElement = document.getElementById('root');
+      if (rootElement) {
+        const root = createRoot(rootElement);
+        root.render(<App />);
+      }
+    </script>
+  <script type="module" src="/index.tsx"></script>
+</body>
+</html>
